@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 중고 물품 가치 계산기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary-500': '#3b82f6',
+                        'primary-600': '#2563eb',
+                        'secondary': '#f97316',
+                        'bg-light': '#f3f4f6',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .container-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .text-area {
+            white-space: pre-wrap;
+            min-height: 150px;
+        }
+    </style>
+</head>
+<body class="bg-bg-light min-h-screen p-4 flex items-start justify-center font-sans">
+
+    <div class="w-full max-w-xl bg-white p-6 md:p-8 rounded-xl container-card mt-8">
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-2 text-center">
+            AI 중고 물품 가치 계산기
+        </h1>
+        <p class="text-center text-gray-500 mb-6">
+            사진을 올리면 예상 가격과 교환 물품 예시를 알려드립니다.
+        </p>
+
+        <!-- Image Input Section -->
+        <div class="mb-6">
+            <label for="imageUpload" class="block text-sm font-medium text-gray-700 mb-2">물품 사진 업로드</label>
+            <input type="file" id="imageUpload" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary-500/10 file:text-primary-600 hover:file:bg-primary-500/20 transition duration-150">
+        </div>
+
+        <!-- Image Preview -->
+        <div id="previewContainer" class="mb-6 hidden">
+            <h3 class="text-lg font-semibold text-gray-800 mb-3">업로드 미리보기</h3>
+            <img id="imagePreview" class="w-full h-auto max-h-64 object-contain rounded-lg border border-gray-200 p-2 bg-gray-50" src="" alt="Image Preview">
+        </div>
+
+        <!-- Calculation Button -->
+        <button id="calculateBtn" 
+            class="w-full py-3 px-4 bg-primary-500 text-white font-bold rounded-lg shadow-md hover:bg-primary-600 transition duration-200 flex items-center justify-center disabled:opacity-50"
+            disabled>
+            <svg id="loadingSpinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="buttonText">가치 계산 및 교환 추천 시작</span>
+        </button>
+
+        <!-- Results Section -->
+        <div id="resultsContainer" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">분석 결과</h2>
+            
+            <div class="mb-4 p-4 bg-primary-500/10 rounded-lg">
+                <h3 class="font-semibold text-primary-600 mb-2 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l3 3a1 1 0 001.414-1.414L11 9.586V6z" clip-rule="evenodd" />
+                    </svg>
+                    예상 가격
+                </h3>
+                <div id="priceResult" class="text-xl font-bold text-gray-900 text-area"></div>
+            </div>
+
+            <div class="p-4 bg-secondary/10 rounded-lg">
+                <h3 class="font-semibold text-secondary mb-2 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414L14 4.586V5a1 1 0 002 0v-.414l.071-.071zm-10.914 0L5 4.586V5a1 1 0 002 0v-.414l.071-.071a1 1 0 00-1.414-1.414zM12 11a2 2 0 100-4 2 2 0 000 4z"/>
+                        <path fill-rule="evenodd" d="M4 6a2 2 0 012-2h8a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm2-4a4 4 0 00-4 4v6a4 4 0 004 4h8a4 4 0 004-4V6a4 4 0 00-4-4H6z" clip-rule="evenodd" />
+                    </svg>
+                    교환 물품 추천 (바터 예시)
+                </h3>
+                <div id="tradeSuggestions" class="text-gray-700 text-area"></div>
+            </div>
+            
+        </div>
+
+        <!-- Error/Message Box -->
+        <div id="messageBox" class="mt-4 p-3 bg-red-100 text-red-700 rounded-lg hidden" role="alert">
+            <!-- Error messages go here -->
+        </div>
+
+        <p class="mt-6 text-xs text-gray-400 text-center">
+            * 이 계산 결과는 AI의 예측이며 실제 시장 가격과 다를 수 있습니다.
+        </p>
+    </div>
+
+    <script type="module">
+        // Firebase Auth 및 API 설정은 이 앱이 순수하게 AI API 호출에 의존하므로 생략합니다.
+        // 대신 API 호출에 필요한 환경 변수만 사용합니다.
+        
+        const apiKey = ""; // Canvas 환경에서 자동으로 제공됩니다.
+        const modelName = "gemini-2.5-flash-preview-09-2025";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+        const imageUpload = document.getElementById('imageUpload');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewContainer = document.getElementById('previewContainer');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const priceResult = document.getElementById('priceResult');
+        const tradeSuggestions = document.getElementById('tradeSuggestions');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const buttonText = document.getElementById('buttonText');
+        const messageBox = document.getElementById('messageBox');
+
+        let base64Image = null;
+        let mimeType = null;
+
+        // --- UI Helper Functions ---
+
+        function showMessage(message, isError = false) {
+            messageBox.textContent = message;
+            messageBox.className = `mt-4 p-3 rounded-lg ${isError ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`;
+            messageBox.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            messageBox.classList.add('hidden');
+        }
+
+        function setLoading(isLoading) {
+            calculateBtn.disabled = isLoading || !base64Image;
+            loadingSpinner.classList.toggle('hidden', !isLoading);
+            buttonText.textContent = isLoading ? 'AI 분석 중...' : '가치 계산 및 교환 추천 시작';
+        }
+
+        function clearResults() {
+            resultsContainer.classList.add('hidden');
+            priceResult.textContent = '';
+            tradeSuggestions.textContent = '';
+        }
+
+        // --- Image Handling ---
+
+        imageUpload.addEventListener('change', (event) => {
+            clearResults();
+            hideMessage();
+            const file = event.target.files[0];
+            
+            if (file) {
+                mimeType = file.type;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Base64 Data URL (e.g., "data:image/png;base64,iVBORw...")
+                    const dataUrl = e.target.result;
+                    
+                    // Extract just the Base64 part (after the comma)
+                    base64Image = dataUrl.split(',')[1];
+                    
+                    // Update preview
+                    imagePreview.src = dataUrl;
+                    previewContainer.classList.remove('hidden');
+                    calculateBtn.disabled = false;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                base64Image = null;
+                mimeType = null;
+                previewContainer.classList.add('hidden');
+                calculateBtn.disabled = true;
+            }
+        });
+
+        // --- API Logic with Exponential Backoff ---
+
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        // Throw error to trigger retry or final catch
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        // Last attempt, throw the error for final handling
+                        throw error;
+                    }
+                    // Exponential backoff
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    console.log(`Retrying API call in ${delay}ms...`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        async function calculateValue() {
+            if (!base64Image || !mimeType) {
+                showMessage("사진 파일을 먼저 업로드해주세요.", true);
+                return;
+            }
+
+            setLoading(true);
+            clearResults();
+            hideMessage();
+
+            const systemPrompt = "당신은 중고 물품의 가치를 평가하고 적절한 교환 물품을 추천하는 전문 감정사입니다. 사용자로부터 받은 사진을 분석하여 물품의 상태, 종류, 시장성 등을 고려해 예상 가격과 교환 가능한 물품 목록을 한국어로 생성해야 합니다. 응답은 다음 형식을 따라야 합니다:\n\n[예상 가격]\n[가격]\n\n[교환 추천 물품 (3가지)]\n- [물품 1]\n- [물품 2]\n- [물품 3]";
+            
+            const userQuery = "이 물품의 예상 가격은 얼마이며, 이 물품과 교환할 수 있는 물품의 예시를 3가지 알려주세요.";
+            
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [
+                            { text: userQuery },
+                            {
+                                inlineData: {
+                                    mimeType: mimeType,
+                                    data: base64Image
+                                }
+                            }
+                        ]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                // Google Search grounding을 사용하여 최신 시장 정보를 반영할 수 있도록 합니다.
+                tools: [{ "google_search": {} }],
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                const generatedText = candidate?.content?.parts?.[0]?.text;
+
+                if (!generatedText) {
+                    throw new Error("AI가 응답을 생성하지 못했습니다. 다시 시도해 주세요.");
+                }
+
+                // 응답 텍스트 파싱
+                const lines = generatedText.split('\n').filter(line => line.trim() !== '');
+                
+                let priceText = "가격 정보 없음";
+                let suggestionsText = "추천 물품 정보 없음";
+
+                const priceIndex = lines.findIndex(line => line.includes('[예상 가격]'));
+                const tradeIndex = lines.findIndex(line => line.includes('[교환 추천 물품 (3가지)]'));
+
+                if (priceIndex !== -1 && tradeIndex !== -1 && priceIndex < tradeIndex) {
+                    // 예상 가격 추출 (가격 태그 바로 다음 줄)
+                    priceText = lines[priceIndex + 1] ? lines[priceIndex + 1].replace(/\[가격\]/g, '').trim() : "가격 정보 없음";
+                    
+                    // 교환 추천 물품 추출
+                    suggestionsText = lines.slice(tradeIndex + 1).join('\n').trim();
+                } else {
+                    // 응답 형식이 일치하지 않을 경우, 전체 텍스트를 가격 영역에 표시
+                    priceText = "응답 형식 오류로 전체 텍스트를 표시합니다:\n" + generatedText;
+                }
+                
+                priceResult.textContent = priceText;
+                tradeSuggestions.textContent = suggestionsText;
+                resultsContainer.classList.remove('hidden');
+
+            } catch (error) {
+                console.error("API 호출 중 오류 발생:", error);
+                showMessage(`가치 계산에 실패했습니다. 오류: ${error.message}.`, true);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // --- Event Listeners ---
+        calculateBtn.addEventListener('click', calculateValue);
+
+        // 초기 상태 설정
+        window.onload = function() {
+            setLoading(false); // 버튼을 활성화 (이미지 업로드 전이므로 비활성화된 상태 유지)
+        }
+
+    </script>
+</body>
+</html>
